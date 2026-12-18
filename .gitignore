@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Virtual environments
+venv/
+.venv/
+
+# Logs
+logs/*.log
+
+# Generated reports
+data/output/
+
+# Environment variables
+.env
+
+# IDE
+.vscode/
+.idea/
+
+# Sales data and generated reports
+data/input/*
+data/output/*

@@ -1,0 +1,86 @@
+import pandas as pd
+
+
+def clean_text_fields(df):
+    """
+    Cleans text fields in the DataFrame by
+        1. Remove leading and trailing spaces from Customer.
+        2. Standardize customer names using title case.
+        3. Remove leading and trailing spaces from Product.
+        4. Standardize product names using title case.
+
+    Args:
+        df (pd.DataFrame): The DataFrame containing the data.
+
+    Returns:
+        pd.DataFrame: The cleaned DataFrame.
+    """
+    for column in ['Customer', 'Product']:
+        if column in df.columns:
+            df[column] = df[column].str.strip().str.title()
+    return df
+
+
+def standardize_dates(df):
+    """
+    Standardizes date fields in the DataFrame by converting them to
+      datetime format.
+
+    Args:
+        df (pd.DataFrame): The DataFrame containing the data.
+    Returns:
+        pd.DataFrame: The DataFrame with standardized date fields.
+    """
+    dates = pd.Series(pd.NaT, index=df.index, dtype="datetime64[ns]")
+    formats = ["%Y-%m-%d", "%d/%m/%Y", "%B %d %Y"]
+    for fmt in formats:
+        parsed = pd.to_datetime(
+            df["Date"],
+            format=fmt,
+            errors="coerce"
+        )
+        dates = dates.fillna(parsed)
+
+    df["Date"] = dates
+    return df
+
+
+def remove_duplicates(df):
+    """
+    Removes duplicate rows from the DataFrame based on all columns
+    while keeping the first occurrence.
+    Count how many records were removed.
+
+    Args:
+        df (pd.DataFrame): The DataFrame containing the data.
+    Returns:
+        pd.DataFrame: The DataFrame with duplicate rows removed
+        and the number of removed rows.
+    """
+    initial_count = len(df)
+    df = df.drop_duplicates()
+    removed_count = initial_count - len(df)
+    return df, removed_count
+
+
+def flag_missing_values(df):
+    """
+    1. Identify rows containing at least one missing value.
+    2. Create a Boolean column called Has Missing Values.
+    3. Count the number of affected rows.
+    4. Return the updated DataFrame and the count.
+    """
+    df["Has Missing Values"] = df.isna().any(axis=1)
+    missing_count = df["Has Missing Values"].sum()
+    return df, missing_count
+
+
+def calculate_total_sales(df):
+    """
+    1. Multiply Quantity by Unit Price.
+    2. Store the result in a new column called Total Sales.
+    3. Preserve missing values.
+    4. Return the updated DataFrame
+"""
+    df["Total Sales"] = df["Quantity"] * df["Unit Price"]
+    return df
