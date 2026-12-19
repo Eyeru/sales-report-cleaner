@@ -1,0 +1,11 @@
+Date,Customer,Product,Quantity,Unit Price
+2026-03-01, John Smith ,Laptop,2,2500
+02/03/2026,Jane Doe, Mouse ,4,210
+March 03 2026,Peter Brown,Keyboard,2,250
+2026-03-01, John Smith ,Laptop,2,2500
+04/03/2026,Mary Jones,Monitor,1,750
+2026-03-05,Jane Doe,Laptop,1,2500
+March 06 2026, Peter Brown , Mouse,3,210
+2026-03-07,,Keyboard,2,250
+08/03/2026,John Smith,Monitor,1,750
+2026-03-09,Mary Jones,Laptop,,2500

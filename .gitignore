@@ -10,7 +10,7 @@ venv/
 # Logs
 logs/*.log
 
-# Generated reports
+# Generated working reports
 data/output/
 
 # Environment variables
@@ -20,6 +20,9 @@ data/output/
 .vscode/
 .idea/
 
-# Sales data and generated reports
+# Personal input data
 data/input/*
-data/output/*
+
+# IDE
+.vscode/
+.idea/

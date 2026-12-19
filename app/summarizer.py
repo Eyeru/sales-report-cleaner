@@ -21,9 +21,10 @@ def sales_by_month(df):
     3. Sort months chronologically.
     4. Return a DataFrame with Month and Total Sales.
     """
-    df["Month"] = df["Date"].dt.to_period("M")
+    monthly_sales = df.copy()
+    monthly_sales["Month"] = monthly_sales["Date"].dt.to_period("M")
     monthly_sales = (
-        df.groupby("Month")["Total Sales"]
+        monthly_sales.groupby("Month")["Total Sales"]
         .sum()
         .reset_index()
         .sort_values(by="Month")
