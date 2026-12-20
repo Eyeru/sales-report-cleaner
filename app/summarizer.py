@@ -50,7 +50,7 @@ def top_customers(df, n=5):
 
 def generate_summaries(df):
     """
-    1. Generate summaries for sales by product, sales by month, 
+    1. Generate summaries for sales by product, sales by month,
     and top customers.
     2. Return a dictionary containing the three summaries.
     """

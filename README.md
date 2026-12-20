@@ -91,6 +91,6 @@ Core data processing, Excel report generation, logging, and automated testing ar
 
 ## Author
 
-Developed as a practical Python backend and data-processing project.
+Built by Eyerusalem. I automate Excel and reporting workflows with Python. Available for freelance work on Upwork: https://www.upwork.com/freelancers/~019ec8a20351b23a09.
 
 GitHub: [Eyeru](https://github.com/Eyeru)
