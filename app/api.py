@@ -4,6 +4,7 @@ from fastapi import (
     File,
     HTTPException,
 )
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
 from pathlib import Path
 import shutil
@@ -18,6 +19,17 @@ app = FastAPI(
     title="Sales Report Cleaner API",
     description="API for cleaning sales data and generating reports.",
     version="1.0.0"
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
