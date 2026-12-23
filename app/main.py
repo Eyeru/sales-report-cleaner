@@ -9,7 +9,6 @@ from app.data_cleaner import (
 from app.summarizer import generate_summaries
 from app.report_exporter import export_report
 from app.logger import get_logger
-# import logging
 
 
 logger = get_logger()

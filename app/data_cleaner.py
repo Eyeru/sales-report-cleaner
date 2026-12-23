@@ -3,7 +3,7 @@ import pandas as pd
 
 def clean_text_fields(df):
     """
-    Cleans text fields in the DataFrame by
+    Cleans text fields in the DataFrame:
         1. Remove leading and trailing spaces from Customer.
         2. Standardize customer names using title case.
         3. Remove leading and trailing spaces from Product.

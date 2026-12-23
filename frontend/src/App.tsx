@@ -1,10 +1,13 @@
 import { useRef, useState } from "react";
+import api from "./services/api";
 import "./App.css";
 
 function App() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [error, setError] = useState("");
+  
   function handleFileChange(
     event: React.ChangeEvent<HTMLInputElement>
   ) {
@@ -71,6 +74,15 @@ function App() {
             Upload Sales Files
           </button>
 
+          <button
+            onClick={handleUpload}
+            disabled={isProcessing || selectedFiles.length === 0}
+          >
+            {isProcessing ? "Processing..." : "Generate Sales Report"}
+          </button>
+
+          {error && <p className="error-message">{error}</p>}
+
           {selectedFiles.length > 0 && (
             <div className="selected-files">
               <h3>Selected Files</h3>
@@ -85,6 +97,57 @@ function App() {
       </main>
     </div>
   );
+
+
+  async function handleUpload() {
+    if (selectedFiles.length === 0) {
+      setError("Please select at least one file.");
+      return;
+    }
+
+    setIsProcessing(true);
+    setError("");
+
+    const formData = new FormData();
+
+    selectedFiles.forEach((file) => {
+      formData.append("files", file);
+    });
+
+    try {
+      const response = await api.post(
+        "/process-sales",
+        formData,
+        {
+          responseType: "blob",
+        }
+      );
+
+      const blob = new Blob([response.data], {
+        type:
+          typeof response.headers["content-type"] === "string"
+            ? response.headers["content-type"]
+            : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+
+      const downloadUrl = window.URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = "sales_report.xlsx";
+
+      document.body.appendChild(link);
+      link.click();
+
+      link.remove();
+      window.URL.revokeObjectURL(downloadUrl);
+    } catch (err) {
+      console.error("Upload failed:", err);
+      setError("Failed to process sales files. Please try again.");
+    } finally {
+      setIsProcessing(false);
+    }
+  }
 }
 
 export default App;
