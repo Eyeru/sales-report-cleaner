@@ -8,6 +8,8 @@ function App() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [reportsGenerated, setReportsGenerated] = useState(0);
+  const [processingStatus, setProcessingStatus] = useState("Ready");
   
   function handleFileChange(
     event: React.ChangeEvent<HTMLInputElement>
@@ -46,6 +48,7 @@ function App() {
     }
 
     setIsProcessing(true);
+    setProcessingStatus("Processing...");
     setError("");
     setSuccess("");
 
@@ -83,9 +86,12 @@ function App() {
       link.remove();
       window.URL.revokeObjectURL(downloadUrl);
       setSuccess("Your sales report was generated and downloaded successfully!");
+      setReportsGenerated((count) => count + 1);
+      setProcessingStatus("Completed");
     } catch (err) {
       console.error("Upload failed:", err);
       setError("Failed to process sales files. Please try again.");
+      setProcessingStatus("Failed");
     } finally {
       setIsProcessing(false);
     }
@@ -120,17 +126,19 @@ function App() {
         <section className="dashboard-cards">
           <div className="dashboard-card">
             <h3>Files Uploaded</h3>
-            <p>0</p>
+            <p>{selectedFiles.length}</p>
           </div>
 
           <div className="dashboard-card">
             <h3>Reports Generated</h3>
-            <p>0</p>
+            <p>{reportsGenerated}</p>
           </div>
 
           <div className="dashboard-card">
             <h3>Processing Status</h3>
-            <p>Ready</p>
+            <p className={`status-${processingStatus.toLowerCase()}`}>
+              {processingStatus}
+            </p>
           </div>
         </section>
 
