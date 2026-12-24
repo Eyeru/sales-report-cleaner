@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import api from "./services/api";
 import "./App.css";
+import axios from "axios";
 
 function App() {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -10,13 +11,57 @@ function App() {
   const [success, setSuccess] = useState("");
   const [reportsGenerated, setReportsGenerated] = useState(0);
   const [processingStatus, setProcessingStatus] = useState("Ready");
+  const [isDragging, setIsDragging] = useState(false);
   
+  function validateFiles(files: File[]): File[] {
+
+    const nonEmptyFiles = files.filter((file) => file.size > 0);
+
+    if (nonEmptyFiles.length !== files.length) {
+      setError("Empty files were removed. Please select non-empty files.");
+    }
+    const validFiles = nonEmptyFiles.filter((file) =>
+      /\.(csv|xlsx)$/i.test(file.name)
+    );
+    if (validFiles.length !== nonEmptyFiles.length) {
+      setError("Only CSV and Excel (.xlsx) files are allowed.");
+    } else {
+      setError("");
+    }
+
+    const uniqueFiles = validFiles.filter(
+      (file, index, self) =>
+        index === self.findIndex((item) => item.name === file.name)
+    );
+
+    return uniqueFiles;
+  }
+
   function handleFileChange(
     event: React.ChangeEvent<HTMLInputElement>
   ) {
     const files = Array.from(event.target.files || []);
-    setSelectedFiles(files);
+    setSelectedFiles(validateFiles(files));
   }
+
+  function handleDragOver(event: React.DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setIsDragging(true);
+  }
+
+  function handleDragLeave(event: React.DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setIsDragging(false);
+  }
+
+  function handleDrop(event: React.DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setIsDragging(false);
+
+    const files = Array.from(event.dataTransfer.files);
+    setSelectedFiles(validateFiles(files));
+  }
+
   function removeFile(indexToRemove: number) {
     setSelectedFiles((currentFiles) => {
       const remainingFiles = currentFiles.filter(
@@ -41,6 +86,24 @@ function App() {
     }
   }
 
+  function downloadReport(data: Blob, contentType: string) {
+    const blob = new Blob([data], {
+      type: contentType,
+    });
+
+    const downloadUrl = window.URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = downloadUrl;
+    link.download = "sales_report.xlsx";
+
+    document.body.appendChild(link);
+    link.click();
+
+    link.remove();
+    window.URL.revokeObjectURL(downloadUrl);
+  }
+
   async function handleUpload() {
     if (selectedFiles.length === 0) {
       setError("Please select at least one file.");
@@ -48,7 +111,7 @@ function App() {
     }
 
     setIsProcessing(true);
-    setProcessingStatus("Processing...");
+    setProcessingStatus("Processing");
     setError("");
     setSuccess("");
 
@@ -67,31 +130,27 @@ function App() {
         }
       );
 
-      const blob = new Blob([response.data], {
-        type:
-          typeof response.headers["content-type"] === "string"
-            ? response.headers["content-type"]
-            : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      });
+      const contentType =
+        typeof response.headers["content-type"] === "string"
+          ? response.headers["content-type"]
+          : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-      const downloadUrl = window.URL.createObjectURL(blob);
-
-      const link = document.createElement("a");
-      link.href = downloadUrl;
-      link.download = "sales_report.xlsx";
-
-      document.body.appendChild(link);
-      link.click();
-
-      link.remove();
-      window.URL.revokeObjectURL(downloadUrl);
+      downloadReport(response.data, contentType);
+     
       setSuccess("Your sales report was generated and downloaded successfully!");
       setReportsGenerated((count) => count + 1);
       setProcessingStatus("Completed");
-    } catch (err) {
+    } catch (err: unknown) {
       console.error("Upload failed:", err);
-      setError("Failed to process sales files. Please try again.");
-      setProcessingStatus("Failed");
+      if (axios.isAxiosError(err)) {
+          setError(
+            err.response?.data?.detail ||
+            "Failed to process sales files. Please try again."
+          );
+        } else {
+          setError("Failed to process sales files. Please try again.");
+        }
+        setProcessingStatus("Failed");
     } finally {
       setIsProcessing(false);
     }
@@ -103,13 +162,13 @@ function App() {
         <h2>Sales Cleaner</h2>
 
         <nav>
-          <a href="#" className="active">Dashboard</a>
-          <a href="#">Upload Files</a>
-          <a href="#">Reports</a>
+          <a href="#dashboard" className="active">Dashboard</a>
+          <a href="#upload-files">Upload Files</a>
+          <a href="#about">About</a>
         </nav>
       </aside>
 
-      <main className="main-content">
+      <main className="main-content" id="dashboard">
         <header className="topbar">
           <h1>Dashboard</h1>
           <span>Sales Report Cleaner</span>
@@ -142,10 +201,21 @@ function App() {
           </div>
         </section>
 
-        <section className="upload-section">
+        <section className="upload-section" id="upload-files">
           <h2>Start a new report</h2>
           <p>Upload your sales CSV or Excel files to get started.</p>
-
+          <div
+            className={`drop-zone ${isDragging ? "dragging" : ""}`}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+          >
+            <div className="drop-instructions">
+              <p>Drag and drop your sales files here</p>
+              <span>or use the button below to browse files</span>
+              <small>Supported formats: CSV and Excel (.xlsx)</small>
+            </div>
+          </div>
           <input
             type="file"
             accept=".csv,.xlsx"
@@ -206,6 +276,33 @@ function App() {
             </div>
           )}
 
+        </section>
+        <section className="about-section" id="about">
+          <h2>About Sales Report Cleaner</h2>
+
+          <p>
+            Sales Report Cleaner is a web-based application that
+            helps users clean, process, and analyze sales data
+            from CSV and Excel files.
+          </p>
+
+          <h3>Key Features</h3>
+          <ul>
+            <li>Upload multiple CSV and Excel files.</li>
+            <li>Automatically clean and standardize sales data.</li>
+            <li>Remove duplicate records and identify missing values.</li>
+            <li>Generate sales summaries and Excel reports.</li>
+            <li>Download formatted reports.</li>
+          </ul>
+
+          <h3>Technologies Used</h3>
+          <ul>
+            <li>Python and Pandas</li>
+            <li>FastAPI</li>
+            <li>React and TypeScript</li>
+            <li>Axios</li>
+            <li>OpenPyXL</li>
+          </ul>
         </section>
       </main>
     </div>
