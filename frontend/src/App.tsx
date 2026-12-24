@@ -7,6 +7,7 @@ function App() {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   
   function handleFileChange(
     event: React.ChangeEvent<HTMLInputElement>
@@ -14,6 +15,82 @@ function App() {
     const files = Array.from(event.target.files || []);
     setSelectedFiles(files);
   }
+  function removeFile(indexToRemove: number) {
+    setSelectedFiles((currentFiles) => {
+      const remainingFiles = currentFiles.filter(
+        (_, index) => index !== indexToRemove
+      );
+
+      if (remainingFiles.length === 0 && fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+
+      return remainingFiles;
+    });
+  }
+
+  function clearFiles() {
+    setSelectedFiles([]);
+    setError("");
+    setSuccess("");
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  }
+
+  async function handleUpload() {
+    if (selectedFiles.length === 0) {
+      setError("Please select at least one file.");
+      return;
+    }
+
+    setIsProcessing(true);
+    setError("");
+    setSuccess("");
+
+    const formData = new FormData();
+
+    selectedFiles.forEach((file) => {
+      formData.append("files", file);
+    });
+
+    try {
+      const response = await api.post(
+        "/process-sales",
+        formData,
+        {
+          responseType: "blob",
+        }
+      );
+
+      const blob = new Blob([response.data], {
+        type:
+          typeof response.headers["content-type"] === "string"
+            ? response.headers["content-type"]
+            : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+
+      const downloadUrl = window.URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = "sales_report.xlsx";
+
+      document.body.appendChild(link);
+      link.click();
+
+      link.remove();
+      window.URL.revokeObjectURL(downloadUrl);
+      setSuccess("Your sales report was generated and downloaded successfully!");
+    } catch (err) {
+      console.error("Upload failed:", err);
+      setError("Failed to process sales files. Please try again.");
+    } finally {
+      setIsProcessing(false);
+    }
+  }
+
   return (
     <div className="app">
       <aside className="sidebar">
@@ -70,7 +147,10 @@ function App() {
             onChange={handleFileChange}
           />
 
-          <button onClick={() => fileInputRef.current?.click()}>
+          <button 
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isProcessing}
+          >
             Upload Sales Files
           </button>
 
@@ -81,73 +161,47 @@ function App() {
             {isProcessing ? "Processing..." : "Generate Sales Report"}
           </button>
 
+          {isProcessing && (
+            <p className="processing-message" role="status">
+              Processing your sales files. Please wait...
+            </p>
+          )}
+
+          {success && (
+            <p className="success-message" role="status">
+              {success}
+            </p>
+          )}
+
           {error && <p className="error-message">{error}</p>}
 
           {selectedFiles.length > 0 && (
             <div className="selected-files">
-              <h3>Selected Files</h3>
-              <ul>
-                {selectedFiles.map((file, index) => (
-                  <li key={index}>{file.name}</li>
-                ))}
-              </ul>
+              <h3>Selected Files ({selectedFiles.length})</h3>
+
+              {selectedFiles.map((file, index) => (
+                <div className="file-item" key={`${file.name}-${index}`}>
+                  <span>{file.name}</span>
+
+                  <button
+                    onClick={() => removeFile(index)}
+                    disabled={isProcessing}
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+
+              <button onClick={clearFiles} disabled={isProcessing}>
+                Clear All
+              </button>
             </div>
           )}
+
         </section>
       </main>
     </div>
   );
-
-
-  async function handleUpload() {
-    if (selectedFiles.length === 0) {
-      setError("Please select at least one file.");
-      return;
-    }
-
-    setIsProcessing(true);
-    setError("");
-
-    const formData = new FormData();
-
-    selectedFiles.forEach((file) => {
-      formData.append("files", file);
-    });
-
-    try {
-      const response = await api.post(
-        "/process-sales",
-        formData,
-        {
-          responseType: "blob",
-        }
-      );
-
-      const blob = new Blob([response.data], {
-        type:
-          typeof response.headers["content-type"] === "string"
-            ? response.headers["content-type"]
-            : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      });
-
-      const downloadUrl = window.URL.createObjectURL(blob);
-
-      const link = document.createElement("a");
-      link.href = downloadUrl;
-      link.download = "sales_report.xlsx";
-
-      document.body.appendChild(link);
-      link.click();
-
-      link.remove();
-      window.URL.revokeObjectURL(downloadUrl);
-    } catch (err) {
-      console.error("Upload failed:", err);
-      setError("Failed to process sales files. Please try again.");
-    } finally {
-      setIsProcessing(false);
-    }
-  }
 }
 
 export default App;
