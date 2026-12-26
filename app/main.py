@@ -25,6 +25,12 @@ def run_pipeline(
         logger.info(f"Loaded {len(df)} records from input files.")
         df = clean_text_fields(df)
         df = standardize_dates(df)
+        invalid_date_count = df.attrs.get("invalid_date_count", 0)
+        logger.warning(
+            f"Could not standardize {invalid_date_count} non-empty date values."
+            if invalid_date_count
+            else "All non-empty dates were standardized successfully."
+        )
         df = clean_numbers(df)
         df, duplicates_removed = remove_duplicates(df)
         logger.info(f"Removed {duplicates_removed} duplicate records.")

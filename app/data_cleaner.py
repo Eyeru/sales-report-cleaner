@@ -31,8 +31,14 @@ def standardize_dates(df):
     Returns:
         pd.DataFrame: The DataFrame with standardized date fields.
     """
+    original_dates = df["Date"].copy()
     dates = pd.Series(pd.NaT, index=df.index, dtype="datetime64[ns]")
-    formats = ["%Y-%m-%d", "%d/%m/%Y", "%B %d %Y"]
+    formats = [
+        "%Y-%m-%d",
+        "%d/%m/%Y",
+        "%B %d %Y",
+        "%Y/%m/%d",
+              ]
     for fmt in formats:
         parsed = pd.to_datetime(
             df["Date"],
@@ -42,6 +48,9 @@ def standardize_dates(df):
         dates = dates.fillna(parsed)
 
     df["Date"] = dates
+    invalid_count = (original_dates.notna() & df["Date"].isna()).sum()
+    df.attrs["invalid_date_count"] = int(invalid_count)
+
     return df
 
 

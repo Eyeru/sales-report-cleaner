@@ -142,3 +142,28 @@ def test_clean_numbers_preserves_missing_values():
     assert cleaned_df["Quantity"].iloc[1] == 2
     assert cleaned_df["Unit Price"].iloc[0] == 2500
     assert pd.isna(cleaned_df["Unit Price"].iloc[1])
+
+
+def test_standardize_dates_handles_slash_year_month_day():
+    df = pd.DataFrame({
+        "Date": ["2026/03/01"]
+    })
+
+    cleaned_df = standardize_dates(df)
+
+    assert cleaned_df["Date"].iloc[0] == pd.Timestamp("2026-03-01")
+
+
+def test_standardize_dates_counts_invalid_dates():
+    df = pd.DataFrame({
+        "Date": [
+            "2026-03-01",
+            "invalid-date",
+            None,
+            "2026/03/02",
+        ]
+    })
+
+    cleaned_df = standardize_dates(df)
+
+    assert cleaned_df.attrs["invalid_date_count"] == 1
