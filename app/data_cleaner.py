@@ -45,6 +45,24 @@ def standardize_dates(df):
     return df
 
 
+def clean_numbers(df):
+    """
+    Cleans numeric fields in the DataFrame:
+        1. Remove currency symbols and commas.
+        2. Convert to numeric type.
+
+    Args:
+        df (pd.DataFrame): The DataFrame containing the data.
+
+    Returns:
+        pd.DataFrame: The cleaned DataFrame.
+    """
+    for col in ["Quantity", "Unit Price"]:
+        text = df[col].astype("string").str.replace(r"[,$\s]", "", regex=True)
+        df[col] = pd.to_numeric(text, errors="coerce")
+    return df
+
+
 def remove_duplicates(df):
     """
     Removes duplicate rows from the DataFrame based on all columns

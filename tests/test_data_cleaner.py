@@ -2,6 +2,7 @@ import pandas as pd
 from app.data_cleaner import (
     calculate_total_sales,
     clean_text_fields,
+    clean_numbers,
     flag_missing_values,
     remove_duplicates,
     standardize_dates,
@@ -114,3 +115,30 @@ def test_calculate_total_sales():
     assert result["Total Sales"].iloc[0] == 2000
     assert result["Total Sales"].iloc[1] == 150
     assert pd.isna(result["Total Sales"].iloc[2])
+
+
+def test_clean_numbers_handles_commas_in_unit_price():
+    df = pd.DataFrame({
+        "Quantity": [3],
+        "Unit Price": ["2,500"],
+    })
+
+    cleaned_df = clean_numbers(df)
+    result = calculate_total_sales(cleaned_df)
+
+    assert result["Unit Price"].iloc[0] == 2500
+    assert result["Total Sales"].iloc[0] == 7500
+
+
+def test_clean_numbers_preserves_missing_values():
+    df = pd.DataFrame({
+        "Quantity": [None, 2],
+        "Unit Price": ["2,500", None],
+    })
+
+    cleaned_df = clean_numbers(df)
+
+    assert pd.isna(cleaned_df["Quantity"].iloc[0])
+    assert cleaned_df["Quantity"].iloc[1] == 2
+    assert cleaned_df["Unit Price"].iloc[0] == 2500
+    assert pd.isna(cleaned_df["Unit Price"].iloc[1])

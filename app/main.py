@@ -1,6 +1,7 @@
 from app.file_reader import read_sales_files
 from app.data_cleaner import (
     calculate_total_sales,
+    clean_numbers,
     clean_text_fields,
     flag_missing_values,
     remove_duplicates,
@@ -24,6 +25,7 @@ def run_pipeline(
         logger.info(f"Loaded {len(df)} records from input files.")
         df = clean_text_fields(df)
         df = standardize_dates(df)
+        df = clean_numbers(df)
         df, duplicates_removed = remove_duplicates(df)
         logger.info(f"Removed {duplicates_removed} duplicate records.")
         df, missing_count = flag_missing_values(df)
