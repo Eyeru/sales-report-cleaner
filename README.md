@@ -17,6 +17,8 @@ Messy sales spreadsheets can waste hours of manual work. Inconsistent dates, dup
 - Generates sales summaries by product, month, and customer.
 - Exports formatted Excel reports with separate Clean Data and Summary worksheets.
 - Logs application activities and errors.
+- Provides a FastAPI backend for uploading and processing sales files.
+- Includes a React and TypeScript frontend for interacting with the application.
 
 ## Before and After
 
@@ -35,6 +37,7 @@ Messy sales spreadsheets can waste hours of manual work. Inconsistent dates, dup
 sales-report-cleaner/
 ├── app/
 ├── tests/
+├── frontend/
 ├── data/
 ├── sample_data/
 │   └── messy_sales.csv
@@ -50,28 +53,59 @@ sales-report-cleaner/
 
 ## How to Run
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/Eyeru/sales-report-cleaner.git
 cd sales-report-cleaner
 ```
 
-### 2. Install dependencies
+### 2. Install Backend Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 3. Run the application
+### 3. Start the FastAPI Backend
+
+From the project root:
+
+```bash
+uvicorn app.api:app --reload
+```
+
+The API will run at:
+
+`http://127.0.0.1:8000`
+
+Interactive API documentation:
+
+`http://127.0.0.1:8000/docs`
+
+### 4. Start the Frontend
+
+Open a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open the local frontend URL displayed in your terminal.
+
+### 5. Run the Python Data Processing Pipeline (Optional)
+
+From the project root:
 
 ```bash
 python -c "from app.main import run_pipeline; run_pipeline(input_folder='sample_data', output_path='sample_output/report.xlsx')"
 ```
-
 The generated Excel report will be saved in `sample_output/report.xlsx`.
 
-## Run Tests
+### 6. Run Tests
+
+From the project root:
 
 ```bash
 pytest -v
@@ -79,15 +113,33 @@ pytest -v
 
 ## Technologies
 
+### Backend and Data Processing
+
 - Python
 - Pandas
 - OpenPyXL
+- FastAPI
+- Uvicorn
+
+### Frontend
+
+- React
+- TypeScript
+- Axios
+- Vite
+
+### Testing and Development
+
 - Pytest
+- HTTPX
 - Python Logging
+- Git and GitHub
 
 ## Project Status
 
-Core data processing, Excel report generation, logging, and automated testing are implemented. FastAPI integration is planned.
+The project includes a Python data-processing pipeline, formatted Excel report generation, logging, automated tests, a FastAPI backend, and a React frontend.
+
+The backend test suite currently has 40 passing tests.
 
 ## Author
 
