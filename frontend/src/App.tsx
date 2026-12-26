@@ -17,22 +17,22 @@ function App() {
 
     const nonEmptyFiles = files.filter((file) => file.size > 0);
 
-    if (nonEmptyFiles.length !== files.length) {
-      setError("Empty files were removed. Please select non-empty files.");
-    }
     const validFiles = nonEmptyFiles.filter((file) =>
-      /\.(csv|xlsx)$/i.test(file.name)
-    );
-    if (validFiles.length !== nonEmptyFiles.length) {
-      setError("Only CSV and Excel (.xlsx) files are allowed.");
-    } else {
-      setError("");
-    }
+          /\.(csv|xlsx)$/i.test(file.name)
+        );
 
     const uniqueFiles = validFiles.filter(
       (file, index, self) =>
         index === self.findIndex((item) => item.name === file.name)
     );
+
+    if (nonEmptyFiles.length !== files.length) {
+      setError("Empty files were removed. Please select non-empty files.");
+    } else if (validFiles.length !== nonEmptyFiles.length) {
+      setError("Only CSV and Excel (.xlsx) files are allowed.");
+    } else {
+      setError("");
+    }
 
     return uniqueFiles;
   }
@@ -142,15 +142,27 @@ function App() {
       setProcessingStatus("Completed");
     } catch (err: unknown) {
       console.error("Upload failed:", err);
-      if (axios.isAxiosError(err)) {
-          setError(
-            err.response?.data?.detail ||
-            "Failed to process sales files. Please try again."
-          );
-        } else {
-          setError("Failed to process sales files. Please try again.");
+
+      let message = "Failed to process sales files. Please try again.";
+
+      if (axios.isAxiosError(err) && err.response) {
+        const responseData = err.response.data;
+
+         if (responseData instanceof Blob) {
+          try {
+            const errorData = JSON.parse(await responseData.text());
+            message = errorData.detail || message;
+          } catch {
+            // Keep the default error message if parsing fails.
+          }
+        } else if (responseData?.detail) {
+          message = responseData.detail;
         }
-        setProcessingStatus("Failed");
+      }
+
+      setError(message);
+      setProcessingStatus("Failed");
+          
     } finally {
       setIsProcessing(false);
     }
