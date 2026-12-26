@@ -46,3 +46,33 @@ def test_read_sales_files_with_excel(tmp_path):
 def test_read_sales_files_when_no_files_exist(tmp_path):
     with pytest.raises(FileNotFoundError):
         read_sales_files(tmp_path)
+
+
+def test_read_sales_files_with_uppercase_csv(tmp_path):
+    df = pd.DataFrame({
+        "Customer": ["John"],
+        "Product": ["Laptop"],
+        "Quantity": [2],
+    })
+
+    df.to_csv(tmp_path / "sales.CSV", index=False)
+
+    result = read_sales_files(tmp_path)
+
+    assert len(result) == 1
+    assert result["Customer"].iloc[0] == "John"
+
+
+def test_read_sales_files_with_uppercase_xlsx(tmp_path):
+    df = pd.DataFrame({
+        "Customer": ["Mary"],
+        "Product": ["Monitor"],
+        "Quantity": [3],
+    })
+
+    df.to_excel(tmp_path / "sales.XLSX", index=False)
+
+    result = read_sales_files(tmp_path)
+
+    assert len(result) == 1
+    assert result["Customer"].iloc[0] == "Mary"

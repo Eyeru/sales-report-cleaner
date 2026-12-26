@@ -17,12 +17,15 @@ def read_sales_files(folder_path):
     """
     folder = Path(folder_path)
     dfs = []
-    for file in folder.glob("*.csv"):
-        df = pd.read_csv(file)
-        dfs.append(df)
-    for file in folder.glob("*.xlsx"):
-        df = pd.read_excel(file)
-        dfs.append(df)
+    for file in folder.iterdir():
+        if file.is_file():
+            extension = file.suffix.lower()
+            if extension == ".csv":
+                df = pd.read_csv(file)
+                dfs.append(df)
+            elif extension == ".xlsx":
+                df = pd.read_excel(file)
+                dfs.append(df)
     if not dfs:
         raise FileNotFoundError(
             f"No CSV or Excel files found in folder: {folder}"

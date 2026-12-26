@@ -27,7 +27,10 @@ def run_pipeline(
         df = standardize_dates(df)
         invalid_date_count = df.attrs.get("invalid_date_count", 0)
         logger.warning(
-            f"Could not standardize {invalid_date_count} non-empty date values."
+            (
+                f"Could not standardize {invalid_date_count} "
+                "non-empty date values."
+            )
             if invalid_date_count
             else "All non-empty dates were standardized successfully."
         )
