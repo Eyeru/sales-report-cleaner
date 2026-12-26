@@ -6,6 +6,7 @@ from app.data_cleaner import (
     flag_missing_values,
     remove_duplicates,
     standardize_dates,
+    validate_required_columns,
 )
 from app.summarizer import generate_summaries
 from app.report_exporter import export_report
@@ -23,6 +24,10 @@ def run_pipeline(
     try:
         df = read_sales_files(input_folder)
         logger.info(f"Loaded {len(df)} records from input files.")
+
+        df = validate_required_columns(df)
+        logger.info("Required columns validated successfully.")
+
         df = clean_text_fields(df)
         df = standardize_dates(df)
         invalid_date_count = df.attrs.get("invalid_date_count", 0)

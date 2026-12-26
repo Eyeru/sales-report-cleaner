@@ -174,3 +174,28 @@ def test_run_pipeline_generates_correct_summaries(tmp_path):
     assert 300 in product_summary.values
     assert "John" in product_summary.values
     assert "Jane" in product_summary.values
+
+
+def test_run_pipeline_raises_error_for_missing_columns(tmp_path):
+    input_folder = tmp_path / "input"
+    output_folder = tmp_path / "output"
+
+    input_folder.mkdir()
+    output_folder.mkdir()
+
+    df = pd.DataFrame({
+        "Date": ["2026-01-10"],
+        "Customer": ["John"],
+        "Product": ["Laptop"],
+        "Quantity": [2],
+        "Price": [1000],  # Incorrect column name
+    })
+
+    df.to_csv(input_folder / "sales.csv", index=False)
+
+    output_path = output_folder / "report.xlsx"
+
+    with pytest.raises(ValueError, match="Unit Price"):
+        run_pipeline(input_folder, output_path)
+
+    assert not output_path.exists()

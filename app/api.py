@@ -94,11 +94,16 @@ async def process_sales(files: list[UploadFile] = File(...)):
 
             with open(file_path, "wb") as buffer:
                 shutil.copyfileobj(uploaded_file.file, buffer)
-
-        run_pipeline(
-            input_folder=temp_dir,
-            output_path=str(report_path)
-        )
+        try:
+            run_pipeline(
+                input_folder=temp_dir,
+                output_path=str(report_path)
+            )
+        except ValueError as error:
+            raise HTTPException(
+                status_code=400,
+                detail=str(error)
+            ) from error
 
         return FileResponse(
             path=report_path,

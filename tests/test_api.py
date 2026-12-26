@@ -14,6 +14,10 @@ def mock_pipeline(input_folder, output_path):
     Path(output_path).write_bytes(b"fake excel report")
 
 
+def pipeline_raises_value_error(input_folder, output_path):
+    raise ValueError("Missing required columns: Unit Price")
+
+
 def test_home_endpoint():
     response = client.get("/")
 
@@ -117,3 +121,26 @@ def test_process_sales_invalid_file_type(monkeypatch):
     }
 
     assert pipeline_called is False
+
+
+def test_process_sales_missing_required_column_returns_400(monkeypatch):
+    monkeypatch.setattr(
+        "app.api.run_pipeline",
+        pipeline_raises_value_error
+    )
+
+    files = {
+        "files": (
+            "sales.csv",
+            b"Date,Customer,Product,Quantity,Price\n"
+            b"2026-03-01,John,Laptop,2,2500",
+            "text/csv"
+        )
+    }
+
+    response = client.post("/process-sales", files=files)
+
+    assert response.status_code == 400
+    assert response.json() == {
+        "detail": "Missing required columns: Unit Price"
+    }
