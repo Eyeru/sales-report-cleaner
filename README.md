@@ -20,6 +20,17 @@ Messy sales spreadsheets can waste hours of manual work. Inconsistent dates, dup
 - Provides a FastAPI backend for uploading and processing sales files.
 - Includes a React and TypeScript frontend for interacting with the application.
 
+## Data Cleaning Rules
+
+- **Dates:** Supports `YYYY-MM-DD`, `DD/MM/YYYY`, `Month DD YYYY`, and `YYYY/MM/DD` formats.
+- **Date interpretation:** Dates using `DD/MM/YYYY` are interpreted as day/month/year. For example, `02/03/2026` means 2 March 2026.
+- **Text fields:** Leading and trailing spaces are removed, and customer and product names are converted to title case.
+- **Numeric fields:** Currency symbols, commas, and spaces are removed before converting quantity and unit price to numeric values.
+- **Duplicates:** Exact duplicate rows are removed, keeping the first occurrence.
+- **Missing values:** Records containing missing values are flagged in the cleaned dataset.
+- **Sales calculation:** Total Sales is calculated by multiplying Quantity by Unit Price.
+- **Excel security:** Formula-like text values are sanitized before being written to Excel reports.
+
 ## Before and After
 
 ### Before Cleaning
@@ -139,7 +150,7 @@ pytest -v
 
 The project includes a Python data-processing pipeline, formatted Excel report generation, logging, automated tests, a FastAPI backend, and a React frontend.
 
-The backend test suite currently has 40 passing tests.
+The backend test suite currently has 46 passing tests.
 
 ## Author
 
