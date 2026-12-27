@@ -3,6 +3,24 @@ import pandas as pd
 from openpyxl.styles import Font, PatternFill
 
 
+def sanitize_excel_text(df):
+    df = df.copy()
+
+    dangerous_prefixes = ("=", "+", "-", "@")
+
+    for column in df.select_dtypes(include=["object", "string"]).columns:
+        df[column] = df[column].map(
+            lambda value: (
+                "'" + value
+                if isinstance(value, str)
+                and value.lstrip().startswith(dangerous_prefixes)
+                else value
+            )
+        )
+
+    return df
+
+
 def export_report(df, summaries, output_path):
     """
     Export cleaned sales data and summaries to an Excel workbook.
@@ -15,7 +33,9 @@ def export_report(df, summaries, output_path):
     with pd.ExcelWriter(output_path, engine="openpyxl") as writer:
 
         # 1. Export cleaned transaction data
-        df.to_excel(
+        cleaned_df = sanitize_excel_text(df)
+
+        cleaned_df.to_excel(
             writer,
             sheet_name="Clean Data",
             index=False
@@ -64,11 +84,16 @@ def export_report(df, summaries, output_path):
         # 3. Export all summaries into one worksheet
         for name, summary in summaries.items():
 
+            safe_summary = sanitize_excel_text(summary)
+            safe_name = sanitize_excel_text(
+                pd.DataFrame({"name": [name]})
+            )["name"].iloc[0]
+
             # Write the summary heading
             worksheet.cell(
                 row=row + 1,
                 column=1,
-                value=name.replace("_", " ").title()
+                value=safe_name.replace("_", " ").title()
             )
 
             heading_cell = worksheet.cell(row=row + 1, column=1)
@@ -85,7 +110,7 @@ def export_report(df, summaries, output_path):
             )
 
             # Write the summary DataFrame below its heading
-            summary.to_excel(
+            safe_summary.to_excel(
                 writer,
                 sheet_name="Summary",
                 index=False,

@@ -1,6 +1,6 @@
 import pandas as pd
 from openpyxl import load_workbook
-from app.report_exporter import export_report
+from app.report_exporter import export_report, sanitize_excel_text
 
 
 def test_export_report_creates_excel_file(tmp_path):
@@ -273,3 +273,92 @@ def test_export_report_adjusts_column_widths(tmp_path):
     worksheet = workbook["Clean Data"]
 
     assert worksheet.column_dimensions["A"].width > 20
+
+
+def test_sanitize_excel_text_protects_formula_prefixes():
+    df = pd.DataFrame({
+        "Customer": ["=SUM(A1:A2)", "+command", "-formula", "@formula"],
+        "Quantity": [2, 3, 4, 5],
+    })
+
+    result = sanitize_excel_text(df)
+
+    assert result["Customer"].tolist() == [
+        "'=SUM(A1:A2)",
+        "'+command",
+        "'-formula",
+        "'@formula",
+    ]
+
+
+def test_sanitize_excel_text_preserves_numeric_values():
+    df = pd.DataFrame({
+        "Customer": ["John", "Jane"],
+        "Quantity": [-250, 100],
+    })
+
+    result = sanitize_excel_text(df)
+
+    assert result["Quantity"].tolist() == [-250, 100]
+
+
+def test_sanitize_excel_text_does_not_modify_original_dataframe():
+    df = pd.DataFrame({
+        "Customer": ["=1+1"],
+    })
+
+    result = sanitize_excel_text(df)
+
+    assert df["Customer"].iloc[0] == "=1+1"
+    assert result["Customer"].iloc[0] == "'=1+1"
+
+
+def test_sanitize_excel_text_protects_formulas_with_leading_whitespace():
+    df = pd.DataFrame({
+        "Customer": [
+            " =SUM(A1:A2)",
+            "\t=1+1",
+            "\r@formula",
+        ]
+    })
+
+    result = sanitize_excel_text(df)
+
+    assert result["Customer"].tolist() == [
+        "' =SUM(A1:A2)",
+        "'\t=1+1",
+        "'\r@formula",
+    ]
+
+
+def test_export_report_stores_formula_like_text_as_strings(tmp_path):
+    df = pd.DataFrame({
+        "Customer": ["=1+1"],
+        "Product": ["Laptop"],
+        "Quantity": [2],
+        "Unit Price": [100],
+    })
+
+    summaries = {
+        "customer_sales": pd.DataFrame({
+            "Customer": ["=1+1"],
+            "Total Sales": [200],
+        })
+    }
+
+    output_path = tmp_path / "report.xlsx"
+
+    export_report(df, summaries, output_path)
+
+    workbook = load_workbook(output_path, data_only=False)
+
+    clean_cell = workbook["Clean Data"]["A2"]
+    summary_cell = workbook["Summary"]["A3"]
+
+    assert clean_cell.value == "'=1+1"
+    assert clean_cell.data_type != "f"
+
+    assert summary_cell.value == "'=1+1"
+    assert summary_cell.data_type != "f"
+
+    workbook.close()
