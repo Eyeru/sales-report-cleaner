@@ -1,6 +1,7 @@
 from pathlib import Path
 from fastapi.testclient import TestClient
-from app.api import app
+from app.api import app, MAX_FILE_SIZE
+import pytest
 
 
 client = TestClient(app)
@@ -35,6 +36,33 @@ def test_health_endpoint():
     assert response.json() == {
         "status": "healthy"
     }
+
+
+def test_cors_allows_local_frontend_origin():
+    response = client.options(
+        "/process-sales",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "POST",
+        }
+    )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == (
+        "http://localhost:5173"
+    )
+
+
+def test_cors_rejects_unapproved_origin():
+    response = client.options(
+        "/process-sales",
+        headers={
+            "Origin": "https://unauthorized-example.com",
+            "Access-Control-Request-Method": "POST",
+        }
+    )
+
+    assert "access-control-allow-origin" not in response.headers
 
 
 def test_process_sales_single_file(monkeypatch):
@@ -144,3 +172,87 @@ def test_process_sales_missing_required_column_returns_400(monkeypatch):
     assert response.json() == {
         "detail": "Missing required columns: Unit Price"
     }
+
+
+def test_process_sales_rejects_oversized_file(monkeypatch):
+    pipeline_called = False
+
+    def mock_pipeline_check(input_folder, output_path):
+        nonlocal pipeline_called
+        pipeline_called = True
+
+    monkeypatch.setattr(
+        "app.api.run_pipeline",
+        mock_pipeline_check
+    )
+
+    files = {
+        "files": (
+            "large_sales.csv",
+            b"x" * (MAX_FILE_SIZE + 1),
+            "text/csv"
+        )
+    }
+
+    response = client.post("/process-sales", files=files)
+
+    assert response.status_code == 413
+    assert response.json() == {
+        "detail": "Each uploaded file must be 10 MB or smaller."
+    }
+    assert pipeline_called is False
+
+
+def test_process_sales_deletes_report_after_response(monkeypatch):
+    created_reports = []
+
+    def mock_pipeline(input_folder, output_path):
+        report_path = Path(output_path)
+        report_path.write_bytes(b"fake excel report")
+        created_reports.append(report_path)
+
+    monkeypatch.setattr("app.api.run_pipeline", mock_pipeline)
+
+    files = {
+        "files": (
+            "sales.csv",
+            b"Date,Customer,Product,Quantity,Unit Price\n"
+            b"2026-03-01,John,Laptop,2,2500",
+            "text/csv"
+        )
+    }
+
+    response = client.post("/process-sales", files=files)
+
+    assert response.status_code == 200
+    assert response.content == b"fake excel report"
+    assert len(created_reports) == 1
+    assert not created_reports[0].exists()
+
+
+def test_process_sales_deletes_report_after_unexpected_error(monkeypatch):
+    created_reports = []
+
+    def mock_pipeline(input_folder, output_path):
+        report_path = Path(output_path)
+        report_path.write_bytes(b"partial report")
+        created_reports.append(report_path)
+
+        raise RuntimeError("Unexpected processing error")
+
+    monkeypatch.setattr("app.api.run_pipeline", mock_pipeline)
+
+    files = {
+        "files": (
+            "sales.csv",
+            b"Date,Customer,Product,Quantity,Unit Price\n"
+            b"2026-03-01,John,Laptop,2,2500",
+            "text/csv"
+        )
+    }
+
+    with pytest.raises(RuntimeError, match="Unexpected processing error"):
+        client.post("/process-sales", files=files)
+
+    assert len(created_reports) == 1
+    assert not created_reports[0].exists()

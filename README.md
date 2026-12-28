@@ -152,6 +152,54 @@ The project includes a Python data-processing pipeline, formatted Excel report g
 
 The backend test suite currently has 46 passing tests.
 
+## Deployment Preparation
+
+The application is prepared for deployment using Render.
+
+### Backend — FastAPI
+
+- **Service type:** Web Service
+- **Root directory:** `.`
+- **Runtime:** Python
+- **Build command:** `pip install -r requirements.txt`
+- **Start command:** `uvicorn app.api:app --host 0.0.0.0 --port $PORT`
+- **Health check path:** `/health`
+
+Environment variable:
+
+| Variable | Value |
+|---|---|
+| `ALLOWED_ORIGINS` | Deployed frontend URL |
+
+### Frontend — React + TypeScript + Vite
+
+- **Service type:** Static Site
+- **Root directory:** `frontend`
+- **Build command:** `npm ci && npm run build`
+- **Publish directory:** `dist`
+
+Environment variable:
+
+| Variable | Value |
+|---|---|
+| `VITE_API_URL` | Deployed backend URL |
+
+### Runtime Versions
+
+- Python 3.11.3
+- Node.js 22.14.0
+
+### Deployment Status
+
+Deployment configuration and local verification are prepared. Actual hosting and deployment have not yet been performed.
+
+### Verification
+
+- Backend automated tests: 51 passing.
+- Frontend production build: passing.
+- Frontend ESLint: passing.
+- Local upload, processing, and Excel download workflow: successful.
+
 ## Author
 
 Built by Eyerusalem. I automate Excel and reporting workflows with Python. Available for freelance work on Upwork: https://www.upwork.com/freelancers/~019ec8a20351b23a09.

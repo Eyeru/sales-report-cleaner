@@ -11,8 +11,9 @@ import shutil
 import tempfile
 from fastapi.responses import FileResponse
 import uuid
-
 from app.main import run_pipeline
+import os
+from starlette.background import BackgroundTask
 
 
 app = FastAPI(
@@ -20,13 +21,18 @@ app = FastAPI(
     description="API for cleaning sales data and generating reports.",
     version="1.0.0"
 )
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "ALLOWED_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173"
+    ).split(",")
+    if origin.strip()
+]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -49,6 +55,7 @@ def health_check():
 
 
 SUPPORTED_EXTENSIONS = {".csv", ".xlsx"}
+MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 
 
 @app.post("/process-sales")
@@ -77,6 +84,15 @@ async def process_sales(files: list[UploadFile] = File(...)):
                     "Upload CSV or XLSX files."
                 )
             )
+        uploaded_file.file.seek(0, 2)
+        file_size = uploaded_file.file.tell()
+        uploaded_file.file.seek(0)
+
+        if file_size > MAX_FILE_SIZE:
+            raise HTTPException(
+                status_code=413,
+                detail="Each uploaded file must be 10 MB or smaller."
+            )
     report_dir = Path("data/output/api_reports")
     report_dir.mkdir(parents=True, exist_ok=True)
 
@@ -94,16 +110,24 @@ async def process_sales(files: list[UploadFile] = File(...)):
 
             with open(file_path, "wb") as buffer:
                 shutil.copyfileobj(uploaded_file.file, buffer)
+
+        processing_succeeded = False
+
         try:
             run_pipeline(
                 input_folder=temp_dir,
                 output_path=str(report_path)
             )
+            processing_succeeded = True
         except ValueError as error:
             raise HTTPException(
                 status_code=400,
                 detail=str(error)
             ) from error
+
+        finally:
+            if not processing_succeeded:
+                report_path.unlink(missing_ok=True)
 
         return FileResponse(
             path=report_path,
@@ -111,6 +135,10 @@ async def process_sales(files: list[UploadFile] = File(...)):
             media_type=(
                 "application/vnd.openxmlformats-officedocument."
                 "spreadsheetml.sheet"
+            ),
+            background=BackgroundTask(
+                report_path.unlink,
+                missing_ok=True
             )
         )
 
